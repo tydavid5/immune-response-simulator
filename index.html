@@ -249,6 +249,7 @@ label.flabel{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:
       <button class="pill pollOpt" data-poll="2" style="display:block;width:100%;text-align:left;margin-bottom:6px">C · Only unvaccinated adults get ill</button>
     </div>
     <div id="pollResults"></div>
+    <button class="pill" id="pollReveal">Reveal answer</button>
     <button class="pill" id="pollReset">Reset poll</button>
     <p>Tap on the big screen as hands go up, or let each student tap on their own device. Counts live in this session only.</p>
   </div>
@@ -364,9 +365,10 @@ $('fsBtn').onclick=()=>{ if(document.fullscreenElement){ if(document.exitFullscr
 function currentCode(){ const d=popDiseases[$('popDisease').value]; const r=regions[regionSel.value]; return d.code+'-'+r.code+'-'+$('covSlider').value }
 $('makeCode').onclick=()=>{ $('codeBox').textContent=currentCode(); $('codeExplain').textContent='Your lesson is set to '+popDiseases[$('popDisease').value].name+' in '+regions[regionSel.value].name+' at '+$('covSlider').value+'% coverage. Read the code aloud — students who join land on the same setup.' };
 $('joinBtn').onclick=()=>{ const raw=$('joinInput').value.trim().toUpperCase(); const parts=raw.split('-'); if(parts.length!==3){$('joinMsg').textContent='Code needs 3 parts, like MEA-NG-85.';return} const disKey=Object.keys(popDiseases).find(k=>popDiseases[k].code===parts[0]); const regIdx=regions.findIndex(r=>r.code===parts[1]); const cov=parseInt(parts[2]); if(!disKey||regIdx<0||isNaN(cov)||cov<0||cov>100){$('joinMsg').textContent='That code was not recognised. Check the disease, place and a coverage number between 0 and 100.';return} $('popDisease').value=disKey; regionSel.value=regIdx; $('covSlider').value=cov; $('covVal').textContent=cov+'%'; $('regionNote').textContent=regions[regIdx].note; runPop(true); $('joinMsg').textContent='Joined: '+popDiseases[disKey].name+' · '+regions[regIdx].name+' · '+cov+'% coverage. The outbreak above is now running your teacher\u2019s scenario.'; document.getElementById('population').scrollIntoView({behavior:'smooth'}) };
-let poll=[0,0,0]; function drawPoll(){ const total=poll.reduce((a,b)=>a+b,0)||1; $('pollResults').innerHTML=poll.map((v,i)=>'<div style="font-size:13px;font-weight:700">'+'ABC'[i]+' — '+v+' votes ('+Math.round(v/total*100)+'%)</div><div class="pollBar"><i style="width:'+(v/total*100)+'%"></i></div>').join('')+(poll[1]>0&&poll[1]>=poll[0]&&poll[1]>=poll[2]?'<p style="font-weight:700;color:var(--teal)">B is correct — and you can prove it in the simulator above in under a minute.</p>':'') }
+let poll=[0,0,0]; let pollRevealed=false; function drawPoll(){ const total=poll.reduce((a,b)=>a+b,0)||1; $('pollResults').innerHTML=poll.map((v,i)=>'<div style="font-size:13px;font-weight:700">'+'ABC'[i]+' — '+v+' votes ('+Math.round(v/total*100)+'%)</div><div class="pollBar"><i style="width:'+(v/total*100)+'%"></i></div>').join('')+(pollRevealed?'<p style="font-weight:700;color:var(--teal)">B is correct. You can prove it in the simulator above in under a minute.</p>':''); const revealBtn=$('pollReveal'); if(revealBtn){ revealBtn.disabled=pollRevealed; revealBtn.textContent=pollRevealed?'Answer revealed':'Reveal answer' } }
 document.querySelectorAll('.pollOpt').forEach(b=>b.onclick=()=>{poll[parseInt(b.dataset.poll)]++; drawPoll()});
-$('pollReset').onclick=()=>{poll=[0,0,0]; drawPoll()}; drawPoll();
+$('pollReveal').onclick=()=>{ if(pollRevealed)return; pollRevealed=true; drawPoll() };
+$('pollReset').onclick=()=>{poll=[0,0,0]; pollRevealed=false; drawPoll()}; drawPoll();
 /* Quiz sequence */
 const quizBank=[
  {q:"Why do you feel worst around Day 3–4 of flu, not Day 0?",opts:["The virus is strongest on Day 0","Most symptoms come from your own immune response","Antibodies make you sick","You only notice it later by chance"],a:1,why:"Exactly — fever, aches and fatigue are largely your immune system at work."},
